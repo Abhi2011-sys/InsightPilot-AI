@@ -1,0 +1,54 @@
+﻿# Node / Next.js
+node_modules/
+.next/
+*.tsbuildinfo
+out/
+dist/
+.npm-cache/
+.pytest-run-temp/
+.tmp/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+ENV/
+env/
+
+# Local data and uploads
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+backend/uploads/
+uploads/
+
+# Secrets
+.env
+.env.*
+!.env.example
+frontend/.env.local
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+npm-debug.log*
+*.tmp
+.cache/

@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1080" role="img" aria-labelledby="title desc">
+  <title id="title">InsightPilot AI current architecture and planned extensions</title>
+  <desc id="desc">Implemented Next.js dashboard communicates with typed FastAPI routes. CSV uploads pass through Pandas parsing, column mapping and reusable quality validation before normalized records are stored in SQLite. Deterministic analytics read validated records. AI and machine-learning modules are shown as planned only.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0b1120"/><stop offset="1" stop-color="#111827"/></linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#172235"/><stop offset="1" stop-color="#111a29"/></linearGradient>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5 0 10z" fill="#8795b4"/></marker>
+    <marker id="arrowIndigo" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5 0 10z" fill="#8a92ff"/></marker>
+    <style>
+      text{font-family:Inter,Segoe UI,Arial,sans-serif;fill:#e7edf8}
+      .title{font-size:31px;font-weight:700;letter-spacing:-.5px}.subtitle{font-size:14px;fill:#9ca9c0}
+      .section{font-size:12px;font-weight:700;letter-spacing:1.8px;fill:#8f9bb2}
+      .head{font-size:19px;font-weight:650}.body{font-size:13px;fill:#bac5d7}.small{font-size:11px;fill:#8795ab}
+      .card{fill:url(#panel);stroke:#34445e;stroke-width:1.4}.mini{fill:#111b2a;stroke:#2b3c55;stroke-width:1.2}
+      .planned{fill:#151725;stroke:#8b78bd;stroke-width:1.5;stroke-dasharray:8 6}
+      .arrow{fill:none;stroke:#8795b4;stroke-width:2.1;marker-end:url(#arrow)}
+      .arrow2{fill:none;stroke:#8a92ff;stroke-width:2.2;marker-end:url(#arrowIndigo)}
+      .dashed{fill:none;stroke:#a18acb;stroke-width:1.7;stroke-dasharray:7 6}
+      .tag{font-size:10px;font-weight:700;letter-spacing:1.1px;fill:#9da4ff}
+      .plannedTag{font-size:10px;font-weight:700;letter-spacing:1px;fill:#c2a9ee}
+    </style>
+  </defs>
+  <rect width="1600" height="1080" rx="24" fill="url(#bg)"/>
+  <text x="58" y="64" class="title">InsightPilot AI · System Architecture</text>
+  <text x="60" y="92" class="subtitle">Implemented local-first CSV analytics MVP · AI and machine-learning extensions are planned only</text>
+
+  <rect x="40" y="120" width="1520" height="822" rx="20" fill="#0d1522" stroke="#28364b" stroke-width="1.5"/>
+  <rect x="64" y="139" width="172" height="26" rx="13" fill="#1b2b43"/>
+  <text x="80" y="157" class="tag">IMPLEMENTED NOW</text>
+
+  <rect x="73" y="200" width="355" height="210" rx="16" class="card"/>
+  <text x="98" y="237" class="head">Next.js frontend</text>
+  <text x="98" y="263" class="body">React · TypeScript · Recharts</text>
+  <rect x="98" y="284" width="139" height="34" rx="8" class="mini"/><text x="113" y="306" class="small">Overview dashboard</text>
+  <rect x="250" y="284" width="145" height="34" rx="8" class="mini"/><text x="267" y="306" class="small">Datasets / import</text>
+  <text x="98" y="353" class="small">Global filters · KPI cards · trends · breakdowns</text>
+  <text x="98" y="375" class="small">Responsive shell · future modules marked “Coming soon”</text>
+
+  <rect x="625" y="200" width="355" height="210" rx="16" class="card"/>
+  <text x="650" y="237" class="head">FastAPI backend</text>
+  <text x="650" y="263" class="body">Typed REST API · Pydantic schemas</text>
+  <rect x="650" y="284" width="145" height="34" rx="8" class="mini"/><text x="664" y="306" class="small">Import / datasets</text>
+  <rect x="808" y="284" width="145" height="34" rx="8" class="mini"/><text x="822" y="306" class="small">Analytics routes</text>
+  <text x="650" y="353" class="small">Health · preview · validate · import · records</text>
+  <text x="650" y="375" class="small">Dataset-scoped operations and JSON responses</text>
+
+  <rect x="1175" y="200" width="330" height="210" rx="16" class="card"/>
+  <text x="1200" y="237" class="head">SQLite persistence</text>
+  <text x="1200" y="263" class="body">SQLAlchemy · parameterized queries</text>
+  <rect x="1200" y="284" width="120" height="38" rx="8" class="mini"/><text x="1213" y="307" class="small">datasets</text>
+  <rect x="1333" y="284" width="145" height="38" rx="8" class="mini"/><text x="1344" y="307" class="small">sales_records</text>
+  <rect x="1200" y="334" width="165" height="38" rx="8" class="mini"/><text x="1214" y="357" class="small">dataset_settings</text>
+  <text x="1374" y="357" class="small">source rows retained</text>
+
+  <path d="M428 298H616" class="arrow2"/><text x="467" y="279" class="small">HTTP / JSON + multipart</text>
+  <path d="M616 331H428" class="arrow"/><text x="501" y="354" class="small">API responses</text>
+  <path d="M980 264H1166" class="arrow"/><text x="1015" y="245" class="small">transactions / reads</text>
+
+  <text x="78" y="466" class="section">CSV PROCESSING PIPELINE</text>
+  <rect x="73" y="491" width="280" height="150" rx="14" class="card"/>
+  <text x="96" y="526" class="head">CSV upload</text>
+  <text x="96" y="553" class="body">FastAPI UploadFile</text>
+  <text x="96" y="578" class="small">Size cap · content / encoding checks</text>
+  <text x="96" y="600" class="small">Delimiter and malformed-row handling</text>
+
+  <rect x="405" y="491" width="280" height="150" rx="14" class="card"/>
+  <text x="428" y="526" class="head">Parse and map</text>
+  <text x="428" y="553" class="body">Pandas DataFrame</text>
+  <text x="428" y="578" class="small">Automatic commerce column detection</text>
+  <text x="428" y="600" class="small">User-reviewed manual mapping</text>
+
+  <rect x="737" y="491" width="300" height="150" rx="14" class="card"/>
+  <text x="760" y="526" class="head">Reusable data-quality engine</text>
+  <text x="760" y="553" class="body">Missing · invalid · mixed formats</text>
+  <text x="760" y="578" class="small">Exact duplicates flagged; rows retained</text>
+  <text x="760" y="600" class="small">Issue codes and source row references</text>
+
+  <path d="M353 566H396" class="arrow"/><path d="M685 566H728" class="arrow"/><path d="M1037 566H1125V408H1165" class="arrow"/>
+  <text x="1060" y="548" class="small" transform="rotate(-90 1060 548)">transactional import</text>
+  <path d="M760 410V454H215V481" class="arrow"/>
+  <text x="472" y="447" class="small">CSV upload request</text>
+
+  <rect x="188" y="700" width="470" height="176" rx="15" class="card"/>
+  <text x="215" y="737" class="head">Deterministic analytics service</text>
+  <text x="215" y="764" class="body">Python Decimal calculations over normalized records</text>
+  <text x="215" y="790" class="small">Revenue / cost / profit · periods · category / region / product</text>
+  <text x="215" y="813" class="small">Global filters · previous-period comparisons</text>
+  <text x="215" y="836" class="small">Invalid and exact-duplicate exclusion is disclosed</text>
+
+  <path d="M802 410V677H667V715" class="arrow2"/>
+  <text x="818" y="667" class="small">analytics request</text>
+  <path d="M1175 364H1118V787H667" class="arrow"/>
+  <text x="1080" y="770" class="small">dataset-scoped reads</text>
+  <path d="M188 786H109V420H625" class="arrow"/>
+  <text x="86" y="690" class="small" transform="rotate(-90 86 690)">analytics response</text>
+
+  <rect x="835" y="700" width="570" height="176" rx="15" class="planned"/>
+  <text x="862" y="737" class="head">Planned analysis extensions</text>
+  <text x="862" y="764" class="body">Explainable recommendations · optional AI Analyst</text>
+  <text x="862" y="790" class="body">Forecasting · anomaly detection · report exports</text>
+  <text x="862" y="821" class="plannedTag">PLANNED ONLY — NO PROVIDER OR MODEL CALLS IN CURRENT MVP</text>
+  <path d="M658 866H825" class="dashed"/>
+  <text x="686" y="891" class="small">future extension boundary</text>
+
+  <rect x="68" y="964" width="17" height="17" rx="4" fill="#172235" stroke="#34445e"/><text x="95" y="978" class="small">Implemented and present in the repository</text>
+  <rect x="404" y="964" width="17" height="17" rx="4" fill="#151725" stroke="#8b78bd" stroke-dasharray="4 3"/><text x="431" y="978" class="small">Planned component; not implemented</text>
+  <text x="68" y="1030" class="small">Architecture labels checked against backend routes, service modules, SQLAlchemy models and frontend routes.</text>
+</svg>

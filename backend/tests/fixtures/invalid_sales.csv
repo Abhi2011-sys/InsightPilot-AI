@@ -1,0 +1,6 @@
+Order ID,Order Date,Product Name,Product Category,Quantity,Unit Price,Unit Cost,Discount,Customer ID,Region,Sales Channel
+SYN-1,2025-01-04,Daily Shield SPF 50,Sunscreen,2,649.00,210.00,0.00,CUST-1,Maharashtra,Shopify Store
+SYN-1,2025-01-04,Daily Shield SPF 50,Sunscreen,2,649.00,210.00,0.00,CUST-1,Maharashtra,Shopify Store
+SYN-2,not-a-date,Vitamin C Serum,Serum,1,not-money,250.00,0.00,CUST-2,Delhi,Amazon India
+SYN-3,05/02/2025,Facewash,Facewash,0,-25.00,100.00,0.00,CUST-3,Karnataka,Flipkart
+SYN-4,2025-02-06,,Toner,1,499.00,160.00,0.00,CUST-4,Kerala,Direct
