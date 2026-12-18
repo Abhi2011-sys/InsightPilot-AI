@@ -1,6 +1,7 @@
 """Reusable, non-destructive CSV sales data quality checks."""
 
 from dataclasses import asdict, dataclass
+from decimal import Decimal, InvalidOperation
 import math
 import re
 from typing import Iterable, Mapping
@@ -193,11 +194,16 @@ def _missing_rows(series: pd.Series) -> tuple[int, ...]:
 
 def parse_numeric(value: object) -> float | None:
     """Parse common e-commerce currency spellings; source text remains unchanged."""
-    return _parse_number(str(value))
+    number = parse_decimal(value)
+    if number is None:
+        return None
+    converted = float(number)
+    return converted if math.isfinite(converted) else None
 
 
-def _parse_number(value: str) -> float | None:
-    text = value.strip().replace("−", "-")
+def parse_decimal(value: object) -> Decimal | None:
+    """Parse supported numeric spellings without losing source precision."""
+    text = str(value).strip().replace("−", "-")
     if not text:
         return None
     negative = text.startswith("(") and text.endswith(")")
@@ -213,12 +219,20 @@ def _parse_number(value: str) -> float | None:
         decimal_tail = text.rsplit(",", 1)[1]
         text = text.replace(",", ".") if len(decimal_tail) in (1, 2) else text.replace(",", "")
     try:
-        number = float(text)
-    except ValueError:
+        number = Decimal(text)
+    except InvalidOperation:
         return None
     if negative:
         number = -number
-    return number if math.isfinite(number) else None
+    return number if number.is_finite() else None
+
+
+def _parse_number(value: str) -> float | None:
+    number = parse_decimal(value)
+    if number is None:
+        return None
+    converted = float(number)
+    return converted if math.isfinite(converted) else None
 
 
 def _numeric_format(value: str) -> str:

@@ -14,7 +14,9 @@ from app.schemas.analytics import (
     AnalyticsProductsOut, AnalyticsSummaryEndpointOut, AnalyticsTimeseriesOut,
     DatasetSettingsOut, DatasetSettingsUpdate,
 )
+from app.schemas.insights import InsightsResponseOut
 from app.services.analytics import build_analytics, _parse_date
+from app.services.insights import build_insights
 
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
@@ -51,6 +53,30 @@ def dashboard_analytics(
         category=category, product=product, region=region,
         granularity=granularity, include_duplicates=include_duplicates,
         cost_basis_override=prefs.cost_basis if prefs else None,
+    )
+
+
+@router.get("/{dataset_id}/insights", response_model=InsightsResponseOut)
+def dataset_insights(
+    dataset_id: str,
+    start_date: date | None = None,
+    end_date: date | None = None,
+    category: str | None = None,
+    product: str | None = None,
+    region: str | None = None,
+    include_duplicates: bool = False,
+    db: Session = Depends(get_db),
+) -> dict:
+    """Return deterministic, explainable rules under dashboard-equivalent filters."""
+    if start_date and end_date and start_date > end_date:
+        raise HTTPException(status_code=422, detail="start_date must be on or before end_date.")
+    dataset, records, prefs = _load_dataset(dataset_id, db)
+    return build_insights(
+        dataset, records, start_date=start_date, end_date=end_date,
+        category=category, product=product, region=region,
+        include_duplicates=include_duplicates,
+        cost_basis_override=prefs.cost_basis if prefs else None,
+        currency_code=prefs.currency_code if prefs else None,
     )
 
 

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1080" role="img" aria-labelledby="title desc">
   <title id="title">InsightPilot AI current architecture and planned extensions</title>
-  <desc id="desc">Implemented Next.js dashboard communicates with typed FastAPI routes. CSV uploads pass through Pandas parsing, column mapping and reusable quality validation before normalized records are stored in SQLite. Deterministic analytics read validated records. AI and machine-learning modules are shown as planned only.</desc>
+  <desc id="desc">Implemented Next.js Overview and Business Insights pages communicate with typed FastAPI routes. CSV uploads pass through Pandas parsing, column mapping and reusable quality validation before normalized records are stored in SQLite. Shared Decimal analytics snapshots support dashboard metrics and deterministic, explainable insight API rules. Optional AI and machine-learning modules are planned only.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0b1120"/><stop offset="1" stop-color="#111827"/></linearGradient>
     <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#172235"/><stop offset="1" stop-color="#111a29"/></linearGradient>
@@ -85,7 +85,7 @@
   <text x="215" y="764" class="body">Python Decimal calculations over normalized records</text>
   <text x="215" y="790" class="small">Revenue / cost / profit · periods · category / region / product</text>
   <text x="215" y="813" class="small">Global filters · previous-period comparisons</text>
-  <text x="215" y="836" class="small">Invalid and exact-duplicate exclusion is disclosed</text>
+  <text x="215" y="836" class="small">Insight API rules use Decimal metrics and disclose exclusions</text>
 
   <path d="M802 410V677H667V715" class="arrow2"/>
   <text x="818" y="667" class="small">analytics request</text>
@@ -96,7 +96,7 @@
 
   <rect x="835" y="700" width="570" height="176" rx="15" class="planned"/>
   <text x="862" y="737" class="head">Planned analysis extensions</text>
-  <text x="862" y="764" class="body">Explainable recommendations · optional AI Analyst</text>
+  <text x="862" y="764" class="body">Optional AI Analyst · forecasting · anomaly detection</text>
   <text x="862" y="790" class="body">Forecasting · anomaly detection · report exports</text>
   <text x="862" y="821" class="plannedTag">PLANNED ONLY — NO PROVIDER OR MODEL CALLS IN CURRENT MVP</text>
   <path d="M658 866H825" class="dashed"/>

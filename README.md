@@ -10,10 +10,12 @@ The current MVP imports and validates CSV data, preserves source rows, and calcu
 
 | Area | Status |
 | --- | --- |
-| Project foundation and local SQLite setup | Implemented |
-| CSV preview, mapping, validation, multi-dataset import and browsing | Implemented |
-| Interactive analytics dashboard and deterministic metrics | Implemented |
-| AI analyst, generated recommendations, forecasting, anomaly detection and report exports | Planned; not implemented |
+| Milestone 1 — Project foundation and local SQLite setup | Complete |
+| Milestone 2 — CSV import, mapping, validation and dataset browsing | Complete |
+| Milestone 3 — Interactive analytics dashboard and deterministic metrics | Complete |
+| Milestone 4 — Explainable business insights | Complete: deterministic rules, grouped priority UI, product comparison and responsive dashboard |
+| Milestone 5 — Optional AI Analyst | Planned; not implemented |
+| Later milestones — Forecasting, anomaly detection and report exports | Planned; not implemented |
 
 ## Implemented features
 
@@ -21,24 +23,26 @@ The current MVP imports and validates CSV data, preserves source rows, and calcu
 - Detect common commerce columns and review or change mappings before import.
 - Report missing values, invalid dates and numbers, inconsistent formats and exact duplicate rows. Rows are retained for review; invalid rows are excluded from analytics and counted.
 - Store independent datasets and normalized records in SQLite. Dataset operations are scoped by dataset ID.
+- Generate deterministic backend insights with supporting values, configurable rule thresholds, explanations, actions, and data limitations. Review recommendations on the Business Insights page; no external AI API is required.
+- Review a deterministic executive summary, priority-grouped insights and a product comparison table. The default view shows the five highest-ranked opportunities while retaining all risks and warnings; users can expand to all insights.
 - Review datasets and paginated source records in the Datasets page.
 - Explore revenue, cost, gross profit, margin, order count, units, average order value and unique customers in the Overview dashboard.
 - Filter dashboard metrics and charts by dataset, date range, category, product and region. Choose whether to include flagged exact duplicates.
 - View daily, weekly and monthly trends, category and regional breakdowns, contribution share, and top/bottom product tables.
 - Set a per-dataset display currency label and, when a source cost column is ambiguous, confirm whether it represents unit or total cost. Currency selection does not convert values.
-- Use a collapsible, responsive dark dashboard shell. Overview and Datasets are functional; other navigation items are marked “Coming soon.”
+- Use a collapsible, responsive dark dashboard shell. Overview, Datasets, and Business Insights are functional; future modules are marked “Coming soon.”
 
 ## Technology and architecture
 
 - **Frontend:** Next.js 15 App Router, React 19, TypeScript, Recharts and the repository’s global CSS styling.
 - **Backend:** Python 3.11+, FastAPI, Pydantic, SQLAlchemy and Pandas for CSV parsing and reusable data-quality checks.
 - **Storage:** SQLite with dataset-scoped dataset, record and settings tables.
-- **Calculations:** Python Decimal arithmetic over validated normalized records. NumPy is present in backend requirements but is not used by current analytics calculations.
+- **Calculations:** Python Decimal arithmetic over validated records, parsing mapped original numeric cells when available so SQLite Float normalization does not discard source decimal precision. NumPy is present in backend requirements but is not used by current analytics calculations.
 - **AI configuration:** optional settings exist and AI is disabled by default. No provider calls or AI-generated business insights are implemented.
 
 The current scaffold does not include Tailwind CSS; the responsive interface uses the existing global CSS stylesheet.
 
-The frontend calls FastAPI JSON and multipart APIs. FastAPI routes delegate CSV work to import and validation services, analytics work to a deterministic analytics service, and persistence to SQLAlchemy models backed by SQLite. CSV source values remain available alongside normalized fields and row-level quality issues.
+The frontend calls FastAPI JSON and multipart APIs. FastAPI routes delegate CSV work to import and validation services, analytics and insight work to deterministic backend services, and persistence to SQLAlchemy models backed by SQLite. Insight generation consumes a shared Decimal-preserving analytics snapshot; the established dashboard response remains compatible. CSV source values remain available alongside normalized fields and row-level quality issues.
 
 ![InsightPilot AI implemented architecture and planned extensions](docs/architecture.svg)
 
@@ -93,6 +97,8 @@ From the frontend directory:
 
     npm run build
     npx tsc --noEmit
+    npm run lint
+    npm run test:ui-logic
 
 ## Synthetic sample dataset
 
@@ -124,10 +130,13 @@ All paths below are relative to http://localhost:8000/api.
 | GET | /analytics/{dataset_id}/timeseries | Daily, weekly or monthly revenue, cost, profit, order and quantity series |
 | GET | /analytics/{dataset_id}/breakdowns | Category, region and product performance |
 | GET | /analytics/{dataset_id}/products | Top and bottom product performance |
+| GET | /analytics/{dataset_id}/insights | Deterministic filtered business insights with evidence and suppression reasons |
 | GET | /analytics/{dataset_id}/filters | Dataset-specific filter choices and date range |
 | GET/PATCH | /analytics/{dataset_id}/settings | Read or save display currency and confirmed cost basis |
 
 Analytics endpoints accept optional start_date, end_date, category, product, region and include_duplicates filters. The dashboard endpoint also accepts granularity=daily, weekly or monthly. See [docs/API.md](docs/API.md) for details.
+
+Insight thresholds are configured through the `INSIGHT_*` variables shown in `.env.example`. Defaults are business heuristics, not universal benchmarks. The endpoint preserves Decimal precision in its financial calculations and response serialization, applies dataset currency as a display label only, and suppresses rules when comparison periods, costs, order IDs, denominators, or sample counts are insufficient. See [docs/API.md](docs/API.md) for exact boundaries, formulas, and the complete response contract.
 
 ## Analytics definitions and safeguards
 
@@ -141,29 +150,42 @@ Analytics endpoints accept optional start_date, end_date, category, product, reg
 - **Dates and filters:** apply global date and dimension filters consistently. Without explicit date constraints, valid rows without dates can contribute to KPIs but not time series. Previous-period comparisons use the immediately preceding window of the same duration and dimension filters.
 - **Currency and refunds:** do not infer or convert currency. Currency is a display label only. Preserve negative source revenue as signed revenue; do not infer refund classification.
 - **Rounding:** aggregate with Decimal arithmetic and format values only for display.
+- **Insight display:** financial API values remain exact decimal strings. The UI rounds currency, percentages and percentage-point changes to two decimals using decimal-safe string rounding; counts display as whole numbers. Product opportunities rank by exact gross profit, revenue, gross margin, then stable title and ID tie-breaks. A high gross margin alone is not evidence of demand or growth.
 
 ## Dashboard screenshots
 
-No screenshots are included yet. After starting both services, capture the Overview and Datasets pages in a browser. Save approved images under docs/screenshots/ and update this section with Markdown image links before including them in a submission.
+### Existing Overview capture
+
+![Overview dashboard](docs/screenshots/dashboard.png)
+
+### Business Insights capture
+
+![Business Insights using the synthetic 5,000-row skincare dataset](docs/screenshots/business-insights.png)
+
+The 390-pixel mobile viewport keeps the filter panel and summary cards within the viewport without horizontal overflow:
+
+![Business Insights mobile layout](docs/screenshots/business-insights-mobile.png)
 
 ## Development roadmap
 
 The following work is planned and is not part of the current implementation:
 
-1. **Milestone 4 — Explainable business insights:** deterministic recommendation rules with supporting metrics and explanations.
-2. **Milestone 5 — Optional AI Analyst:** opt-in, cost-aware analysis that sends only necessary dataset context and works when AI is disabled.
-3. **Milestone 6 — Forecasting and anomaly detection:** evaluate validated, date-complete history and disclose model limits.
-4. **Milestone 7 — Reports and delivery:** exportable summaries, usability refinement and deployment hardening.
+1. **Milestone 5 — Optional AI Analyst:** opt-in, cost-aware analysis that sends only necessary dataset context and works when AI is disabled.
+2. **Milestone 6 — Forecasting and anomaly detection:** evaluate validated, date-complete history and disclose model limits.
+3. **Milestone 7 — Reports and delivery:** exportable summaries, usability refinement and deployment hardening.
 
 Authentication, multi-user access, hosted deployment and currency conversion also remain future work. The current MVP is intended for local development and demonstration.
 
 ## Verification record
 
-Verified on 17 December 2026:
+Verified on 18 December 2026 (Milestone 4 Phase C):
 
-- Backend: 15 tests passed, including hand-calculated KPI/filter/duplicate tests and analytics against the 5,000-row sample in an isolated SQLite database.
-- Frontend: Next.js production build passed; TypeScript check passed.
-- Live sample workflow: previewed and imported 5,000 synthetic rows, then retrieved dashboard, summary, time-series, breakdown and product analytics from the API.
+- Backend: 28 tests passed, including the original foundation and analytics tests, deterministic insight rules, API filters and exclusions, source-cell Decimal precision checks, and insight generation against the 5,000-row sample in an isolated SQLite database. On this Windows setup, pytest's cache provider is disabled because it stalls creating its cache under the application's redirected `.tmp` directory.
+- Frontend: TypeScript validation, source lint, and Next.js production build verified for the Business Insights page and Overview summary.
+- Live integration: production Overview, Datasets, and Business Insights routes returned HTTP 200; API health returned `ok`. Imported the 5,000-row synthetic sample into an isolated temporary SQLite database and received 20 opportunity insights (0 high, 0 warning). A second two-row fixture returned zero insights, exercising the no-material-insights data case. Dataset isolation and combined date/category/region/duplicate filters were checked against both dashboard and insights APIs; applied filters and included-row totals matched.
+- Financial display: verified exact decimal string formatting for INR, percentage ratios, and percentage-point changes without JavaScript floating-point conversion. Captured [Business Insights](docs/screenshots/business-insights.png) using the synthetic sample; no existing user dataset was modified.
+- Existing sample workflow: previewed and imported 5,000 synthetic rows, then retrieved dashboard, summary, time-series, breakdown and product analytics from the API. Phase A also verifies repeatable insight responses from the same 5,000-row sample.
 - Sensitive-file audit: no API-key, credential, private-key or email patterns found in commit-eligible project files. Local databases, environments, dependencies, caches and temporary files are ignored.
+- UI coverage: desktop and 390-pixel mobile screenshots confirm the populated view and no mobile horizontal overflow. There is no frontend browser-test framework in the repository, so loading and API-error states have no automated component-level assertions yet.
 
-No screenshot was available from the automated environment. See the screenshots section above for local capture instructions.
+The isolated demo database and local verification servers were stopped after the screenshot was captured. The screenshot is a committed-ready project artifact; no changes were committed or pushed.

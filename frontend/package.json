@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint src",
+    "test:ui-logic": "node --test presentation.test.cjs"
   },
   "dependencies": {
     "next": "^15.3.3",

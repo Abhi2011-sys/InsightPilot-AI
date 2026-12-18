@@ -1,14 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
+import AnalyticsFilterPanel from "./components/AnalyticsFilterPanel";
+import { useAnalyticsFilters } from "./components/AnalyticsFilterContext";
+import InsightsOverviewSummary from "./components/InsightsOverviewSummary";
+import { API, buildAnalyticsQuery, getJson, type DatasetOption, type FilterOptions } from "../lib/insights";
 
-const API = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
-type Dataset = { id: string; filename: string; record_count: number; validation_status: string };
-type Options = { categories: string[]; products: string[]; regions: string[]; min_date: string | null; max_date: string | null };
+type Dataset = DatasetOption;
+type Options = FilterOptions;
 type Metric = { previous_value: number | null; change: number | null; change_percent: number | null };
 type Item = { name: string; revenue: number | null; cost: number | null; profit: number | null; quantity: number | null; orders: number; contribution_percent: number | null };
 type Dashboard = {
@@ -26,58 +29,49 @@ type Settings = { currency_code: string | null; cost_basis: "unit" | "total" | n
 const chartColors = ["#818cf8", "#a78bfa", "#6366f1", "#38bdf8", "#34d399", "#fbbf24", "#f472b6", "#94a3b8"];
 const number = (value: number | null | undefined, digits = 0) => value == null ? "—" : value.toLocaleString("en-IN", { maximumFractionDigits: digits, minimumFractionDigits: digits });
 
-async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, init);
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(typeof body.detail === "string" ? body.detail : `Request failed (${response.status}).`);
-  return body as T;
-}
-
 export default function DashboardPage() {
+  const filters = useAnalyticsFilters();
+  const { datasetId, setDatasetId, startDate, endDate, category, product, region, includeDuplicates } = filters;
   const [datasets, setDatasets] = useState<Dataset[]>([]);
-  const [datasetId, setDatasetId] = useState("");
   const [options, setOptions] = useState<Options | null>(null);
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [settings, setSettings] = useState<Settings>({ currency_code: null, cost_basis: null });
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
-  const [category, setCategory] = useState("");
-  const [product, setProduct] = useState("");
-  const [region, setRegion] = useState("");
   const [granularity, setGranularity] = useState("monthly");
-  const [includeDuplicates, setIncludeDuplicates] = useState(false);
   const [busy, setBusy] = useState(true);
   const [savingSettings, setSavingSettings] = useState(false);
   const [error, setError] = useState("");
+  const requestSequence = useRef(0);
 
   useEffect(() => {
-    getJson<{ items: Dataset[] }>(`${API}/api/datasets`).then(({ items }) => {
-      setDatasets(items); setDatasetId(items[0]?.id ?? "");
-    }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Could not load datasets."))
-      .finally(() => setBusy(false));
-  }, []);
+    const controller = new AbortController();
+    getJson<{ items: Dataset[] }>(`${API}/api/datasets`, { signal: controller.signal }).then(({ items }) => {
+      if (controller.signal.aborted) return;
+      setDatasets(items);
+      if (!datasetId && items[0]) setDatasetId(items[0].id);
+    }).catch((reason: unknown) => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Could not load datasets."); })
+      .finally(() => { if (!controller.signal.aborted) setBusy(false); });
+    return () => controller.abort();
+  }, [datasetId, setDatasetId]);
 
   const loadDashboard = useCallback(async () => {
-    if (!datasetId) { setDashboard(null); return; }
+    const requestId = ++requestSequence.current;
+    if (!datasetId) { setDashboard(null); setBusy(false); return; }
     setBusy(true); setError("");
     try {
-      const query = new URLSearchParams({ granularity, include_duplicates: String(includeDuplicates) });
-      if (startDate) query.set("start_date", startDate);
-      if (endDate) query.set("end_date", endDate);
-      if (category) query.set("category", category);
-      if (product) query.set("product", product);
-      if (region) query.set("region", region);
-      const [data, filters, prefs] = await Promise.all([
+      const query = buildAnalyticsQuery({ datasetId, startDate, endDate, category, product, region, includeDuplicates });
+      query.set("granularity", granularity);
+      const [data, filterOptions, prefs] = await Promise.all([
         getJson<Dashboard>(`${API}/api/analytics/${encodeURIComponent(datasetId)}/dashboard?${query}`),
         getJson<Options & { dataset_id: string }>(`${API}/api/analytics/${encodeURIComponent(datasetId)}/filters`),
         getJson<Settings & { dataset_id: string }>(`${API}/api/analytics/${encodeURIComponent(datasetId)}/settings`),
       ]);
-      setDashboard(data); setOptions(filters); setSettings({ currency_code: prefs.currency_code, cost_basis: prefs.cost_basis });
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not load analytics."); }
-    finally { setBusy(false); }
-  }, [datasetId, startDate, endDate, category, product, region, granularity, includeDuplicates]);
+      if (requestId !== requestSequence.current) return;
+      setDashboard(data); setOptions(filterOptions); setSettings({ currency_code: prefs.currency_code, cost_basis: prefs.cost_basis });
+    } catch (reason) { if (requestId === requestSequence.current) setError(reason instanceof Error ? reason.message : "Could not load analytics."); }
+    finally { if (requestId === requestSequence.current) setBusy(false); }
+  }, [datasetId, startDate, endDate, category, product, region, includeDuplicates, granularity]);
 
-  useEffect(() => { if (datasetId) loadDashboard(); }, [datasetId, loadDashboard]);
+  useEffect(() => { void loadDashboard(); }, [loadDashboard]);
 
   const formatMoney = useCallback((value: number | null | undefined) => {
     if (value == null) return "—";
@@ -110,25 +104,14 @@ export default function DashboardPage() {
     ];
   }, [dashboard, formatMoney]);
 
-  const resetFilters = () => { setStartDate(""); setEndDate(""); setCategory(""); setProduct(""); setRegion(""); setGranularity("monthly"); setIncludeDuplicates(false); };
+  const resetFilters = () => { filters.resetFilters(); setGranularity("monthly"); };
   const currencyChoices = ["", "INR", "USD", "EUR", "GBP", "CAD", "AUD", "SGD"];
 
   return <main className="dashboard-page" id="analytics">
     <div className="dash-heading"><div><p className="dash-eyebrow">BUSINESS OVERVIEW <span>•</span> MILESTONE 03</p><h1>Know what moves your business.</h1><p>Clear sales performance from your imported data, with every number tied to its source.</p></div><div className="dash-badge"><span className="live-dot"/> Deterministic analytics</div></div>
     {error && <div className="dash-alert" role="alert"><strong>Analytics unavailable</strong><span>{error}</span><button onClick={loadDashboard}>Retry</button></div>}
 
-    <section className="filter-panel panel">
-      <div className="filter-title"><div><span className="panel-icon">⌘</span><div><strong>Global filters</strong><small>Applied to every metric and chart</small></div></div><button className="reset-button" onClick={resetFilters}>Reset filters ↺</button></div>
-      <div className="filter-grid">
-        <label>Dataset<select value={datasetId} onChange={(e) => { setDatasetId(e.target.value); setStartDate(""); setEndDate(""); setCategory(""); setProduct(""); setRegion(""); }}><option value="">Select a dataset</option>{datasets.map((item) => <option key={item.id} value={item.id}>{item.filename}</option>)}</select></label>
-        <label>From<input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} /></label>
-        <label>To<input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} /></label>
-        <label>Category<select value={category} onChange={(e) => { setCategory(e.target.value); setProduct(""); }}><option value="">All categories</option>{options?.categories.map((value) => <option key={value}>{value}</option>)}</select></label>
-        <label>Product<select value={product} onChange={(e) => setProduct(e.target.value)}><option value="">All products</option>{options?.products.map((value) => <option key={value}>{value}</option>)}</select></label>
-        <label>Region<select value={region} onChange={(e) => setRegion(e.target.value)}><option value="">All regions</option>{options?.regions.map((value) => <option key={value}>{value}</option>)}</select></label>
-      </div>
-      <div className="filter-foot"><label className="checkbox-label"><input type="checkbox" checked={includeDuplicates} onChange={(e) => setIncludeDuplicates(e.target.checked)} /> Include exact duplicate rows <span>Duplicates are excluded by default. Repeated order IDs are not duplicates.</span></label><button className="apply-button" onClick={loadDashboard} disabled={busy || !datasetId}>{busy ? "Refreshing…" : "Apply filters"}<span>→</span></button></div>
-    </section>
+    <AnalyticsFilterPanel datasets={datasets} options={options} busy={busy} onApply={() => void loadDashboard()} onReset={resetFilters} />
 
     {!datasets.length && !busy ? <section className="empty-dashboard panel"><span className="empty-orbit">◫</span><h2>Your overview starts with a dataset</h2><p>Import a sales CSV to see revenue, profit, products, regions and time trends.</p><a href="/datasets">Open datasets <span>→</span></a></section> : <>
       <div className="section-line"><div><h2>Performance snapshot</h2><p>Previous-period comparisons use the same duration and dimension filters.</p></div>{dashboard && <span className="row-chip">{dashboard.summary.row_count.toLocaleString()} included rows</span>}</div>
@@ -156,6 +139,7 @@ export default function DashboardPage() {
         </article>
       </section>
 
+      {datasetId && <InsightsOverviewSummary />}
       <section className="product-grid"><ProductTable title="Top products" caption="Highest revenue" items={dashboard?.products.top ?? []} formatMoney={formatMoney} busy={busy}/><ProductTable title="Needs attention" caption="Lowest revenue" items={dashboard?.products.bottom ?? []} formatMoney={formatMoney} busy={busy}/></section>
       {dashboard?.summary && <p className="disclosure-line">{dashboard.summary.order_explanation} {dashboard.summary.margin_explanation} {dashboard.summary.derived_revenue_rows.toLocaleString()} row(s) use derived revenue. {dashboard.summary.rows_missing_cost.toLocaleString()} row(s) lack usable cost.</p>}
     </>}

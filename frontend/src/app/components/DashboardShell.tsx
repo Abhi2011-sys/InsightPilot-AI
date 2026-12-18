@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { AnalyticsFilterProvider } from "./AnalyticsFilterContext";
 
 const links = [
   { label: "Overview", href: "/", icon: "◫" },
   { label: "Datasets", href: "/datasets", icon: "▤" },
   { label: "Analytics", href: "/#analytics", icon: "⌁" },
+  { label: "Business Insights", href: "/insights", icon: "✧" },
   { label: "Products", icon: "◇" },
   { label: "AI Analyst", icon: "✳" },
   { label: "Forecast", icon: "↗" },
@@ -31,8 +33,8 @@ export default function DashboardShell({ children }: { children: React.ReactNode
       <div className="sidebar-bottom"><span className="local-indicator"/><span className="nav-label">Local workspace</span><button onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}>{collapsed ? "›" : "‹"}</button></div>
     </aside>
     <div className="shell-content">
-      <header className="workspace-topbar"><button className="mobile-menu" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Toggle navigation">☰</button><div className="crumb">INSIGHTPILOT <span>/</span> {path.startsWith("/datasets") ? "DATASETS" : "OVERVIEW"}</div><div className="topbar-state"><span className="local-indicator"/> Local workspace</div></header>
-      <div className="shell-page">{children}</div>
+      <header className="workspace-topbar"><button className="mobile-menu" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Toggle navigation">☰</button><div className="crumb">INSIGHTPILOT <span>/</span> {path.startsWith("/datasets") ? "DATASETS" : path.startsWith("/insights") ? "BUSINESS INSIGHTS" : "OVERVIEW"}</div><div className="topbar-state"><span className="local-indicator"/> Local workspace</div></header>
+      <div className="shell-page"><AnalyticsFilterProvider>{children}</AnalyticsFilterProvider></div>
     </div>
   </div>;
 }
